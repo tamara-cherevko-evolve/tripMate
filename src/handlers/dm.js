@@ -124,22 +124,66 @@ export function registerDmHandlers(bot) {
 
     const summary = formatSummary(parsed, extraDaysBefore, extraDaysAfter);
 
+    const matchesButton = {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: 'Посмотреть совпадения маршрутов', callback_data: `rematch:${tour.id}` }],
+        ],
+      },
+    };
+
     if (!parsed.arrivalDate) {
       // keep awaitingRoute set so the next message is treated as a re-submission
       await ctx.reply(
         `Понял так:\n${summary}\n\n` +
           `⚠️ Не смог вытащить дату прилёта в ${tour.startLocation ?? 'место старта'}. ` +
           `Пришли одной фразой когда прилетаешь — распарсю заново.`,
+        matchesButton,
       );
     } else {
       // keep awaitingRoute set so subsequent messages update the same route
       await ctx.reply(
         `Записал:\n${summary}\n\n` +
           `Если что-то не так — просто пришли уточнённое описание в этот чат, я перепишу.`,
+        matchesButton,
       );
     }
 
     await runMatching(ctx, tour.id, ctx.from.id);
+  });
+
+  bot.action(/^rematch:(\d+)$/, async (ctx) => {
+    if (ctx.chat?.type !== 'private') return;
+    const tourId = Number(ctx.match[1]);
+    if (!Number.isInteger(tourId) || tourId <= 0) {
+      try {
+        await ctx.answerCbQuery('Неверный ID похода');
+      } catch (err) {
+        console.error('answerCbQuery failed:', err);
+      }
+      return;
+    }
+    try {
+      await ctx.answerCbQuery('Ищу совпадения…');
+    } catch (err) {
+      console.error('answerCbQuery failed:', err);
+    }
+    const { newCount } = await runMatching(ctx, tourId, ctx.from.id);
+    if (newCount == 0) {
+      ctx.reply('Пока новых совпадений нет. Попробуй позже — когда все поделятся маршрутами.');
+    }
+  });
+
+  bot.command('matches', async (ctx) => {
+    if (ctx.chat.type !== 'private') return;
+    const tour = await findLatestTourForOrganizer(ctx.from.id);
+    if (!tour) {
+      return ctx.reply('Не нашёл поход. Сначала поделись маршрутом через кнопку в группе.');
+    }
+    const { newCount } = await runMatching(ctx, tour.id, ctx.from.id);
+    if (newCount === 0) {
+      await ctx.reply('Пока новых совпадений нет.');
+    }
   });
 }
 
@@ -149,13 +193,14 @@ async function runMatching(ctx, tourId, userId) {
     found = await findMatches(tourId, userId);
   } catch (err) {
     console.error('findMatches failed:', err);
-    return;
+    return { newCount: 0 };
   }
-  if (found.length === 0) return;
+  if (found.length === 0) return { newCount: 0 };
 
   const me = await getUser(userId);
   const myName = displayName(me);
 
+  let newCount = 0;
   for (const m of found) {
     let isNew;
     try {
@@ -165,6 +210,7 @@ async function runMatching(ctx, tourId, userId) {
       continue;
     }
     if (!isNew) continue;
+    newCount++;
 
     const other = await getUser(m.otherUserId);
     const otherName = displayName(other);
@@ -182,6 +228,8 @@ async function runMatching(ctx, tourId, userId) {
       console.error(`Notify user ${m.otherUserId} failed:`, err.message);
     }
   }
+
+  return { newCount };
 }
 
 function displayName(user) {
