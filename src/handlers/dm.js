@@ -152,15 +152,30 @@ export function registerDmHandlers(bot) {
     await runMatching(ctx, tour.id, ctx.from.id);
   });
 
-  bot.action(/^rematch:(\d+)$/, async (ctx) => {
+  bot.action(/^rematch:(.+)$/, async (ctx) => {
     if (ctx.chat?.type !== 'private') return;
-    const tourId = Number(ctx.match[1]);
+    const tourId = parseInt(ctx.match[1]);
     try {
       await ctx.answerCbQuery('Ищу совпадения…');
     } catch (err) {
       console.error('answerCbQuery failed:', err);
     }
-    await runMatching(ctx, tourId, ctx.from.id);
+    const { newCount } = await runMatching(ctx, tourId, ctx.from.id);
+    if (newCount == 0) {
+      ctx.reply('Пока новых совпадений нет. Попробуй позже — когда все поделятся маршрутами.');
+    }
+  });
+
+  bot.command('matches', async (ctx) => {
+    if (ctx.chat.type !== 'private') return;
+    const tour = await findLatestTourForOrganizer(ctx.from.id);
+    if (!tour) {
+      return ctx.reply('Не нашёл поход. Сначала поделись маршрутом через кнопку в группе.');
+    }
+    const { newCount } = await runMatching(ctx, tour.id, ctx.from.id);
+    if (newCount === 0) {
+      await ctx.reply('Пока новых совпадений нет.');
+    }
   });
 }
 
@@ -170,13 +185,14 @@ async function runMatching(ctx, tourId, userId) {
     found = await findMatches(tourId, userId);
   } catch (err) {
     console.error('findMatches failed:', err);
-    return;
+    return { newCount: 0 };
   }
-  if (found.length === 0) return;
+  if (found.length === 0) return { newCount: 0 };
 
   const me = await getUser(userId);
   const myName = displayName(me);
 
+  let newCount = 0;
   for (const m of found) {
     let isNew;
     try {
@@ -186,6 +202,7 @@ async function runMatching(ctx, tourId, userId) {
       continue;
     }
     if (!isNew) continue;
+    newCount++;
 
     const other = await getUser(m.otherUserId);
     const otherName = displayName(other);
@@ -197,12 +214,14 @@ async function runMatching(ctx, tourId, userId) {
     }
 
     try {
-      await ctx.telegram.sendMessage(m.otherUserId, matchDmText(m, myName));
+      ctx.telegram.sendMessage(m.otherUserId, matchDmText(m, myName));
     } catch (err) {
       // most common: other user hasn't started the bot yet — they'll see via /map
       console.error(`Notify user ${m.otherUserId} failed:`, err.message);
     }
   }
+
+  return { newCount };
 }
 
 function displayName(user) {
