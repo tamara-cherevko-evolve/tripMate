@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api *)",
+      "Bash(gh pr *)",
+      "Bash(git diff *)",
+      "Read(//tmp/**)",
+      "Read(//private/tmp/**)",
+      "Bash(codex exec --skip-git-repo-check 'You are a senior code reviewer. Review the pull request diff below. The PR is against '\\\\''main'\\\\'' and modifies src/handlers/dm.js in a Telegraf-based Telegram bot. Report issues grouped by severity \\([P1]/[P2]/[P3]\\), with file:line_range and concrete suggested fix. Be specific and terse. Do not suggest generic cleanups. Read related files as needed \\(src/handlers/dm.js at HEAD, and anything the diff references\\). *)"
+    ]
+  }
+}
