@@ -1,0 +1,30 @@
+{
+  "name": "crewmate",
+  "version": "0.1.0",
+  "description": "Telegram bot that helps yacht-tour crews coordinate travel logistics.",
+  "type": "module",
+  "main": "src/bot.js",
+  "scripts": {
+    "start": "node src/bot.js",
+    "dev": "node --watch src/bot.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.65.0",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.36.0",
+    "pg": "^8.13.1",
+    "telegraf": "^4.16.3"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.28.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
