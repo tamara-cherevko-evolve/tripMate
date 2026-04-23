@@ -152,9 +152,17 @@ export function registerDmHandlers(bot) {
     await runMatching(ctx, tour.id, ctx.from.id);
   });
 
-  bot.action(/^rematch:(.+)$/, async (ctx) => {
+  bot.action(/^rematch:(\d+)$/, async (ctx) => {
     if (ctx.chat?.type !== 'private') return;
-    const tourId = parseInt(ctx.match[1]);
+    const tourId = Number(ctx.match[1]);
+    if (!Number.isInteger(tourId) || tourId <= 0) {
+      try {
+        await ctx.answerCbQuery('Неверный ID похода');
+      } catch (err) {
+        console.error('answerCbQuery failed:', err);
+      }
+      return;
+    }
     try {
       await ctx.answerCbQuery('Ищу совпадения…');
     } catch (err) {
@@ -214,7 +222,7 @@ async function runMatching(ctx, tourId, userId) {
     }
 
     try {
-      ctx.telegram.sendMessage(m.otherUserId, matchDmText(m, myName));
+      await ctx.telegram.sendMessage(m.otherUserId, matchDmText(m, myName));
     } catch (err) {
       // most common: other user hasn't started the bot yet — they'll see via /map
       console.error(`Notify user ${m.otherUserId} failed:`, err.message);
