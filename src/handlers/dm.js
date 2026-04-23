@@ -124,22 +124,43 @@ export function registerDmHandlers(bot) {
 
     const summary = formatSummary(parsed, extraDaysBefore, extraDaysAfter);
 
+    const matchesButton = {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: 'Посмотреть совпадения маршрутов', callback_data: `rematch:${tour.id}` }],
+        ],
+      },
+    };
+
     if (!parsed.arrivalDate) {
       // keep awaitingRoute set so the next message is treated as a re-submission
       await ctx.reply(
         `Понял так:\n${summary}\n\n` +
           `⚠️ Не смог вытащить дату прилёта в ${tour.startLocation ?? 'место старта'}. ` +
           `Пришли одной фразой когда прилетаешь — распарсю заново.`,
+        matchesButton,
       );
     } else {
       // keep awaitingRoute set so subsequent messages update the same route
       await ctx.reply(
         `Записал:\n${summary}\n\n` +
           `Если что-то не так — просто пришли уточнённое описание в этот чат, я перепишу.`,
+        matchesButton,
       );
     }
 
     await runMatching(ctx, tour.id, ctx.from.id);
+  });
+
+  bot.action(/^rematch:(\d+)$/, async (ctx) => {
+    if (ctx.chat?.type !== 'private') return;
+    const tourId = Number(ctx.match[1]);
+    try {
+      await ctx.answerCbQuery('Ищу совпадения…');
+    } catch (err) {
+      console.error('answerCbQuery failed:', err);
+    }
+    await runMatching(ctx, tourId, ctx.from.id);
   });
 }
 
