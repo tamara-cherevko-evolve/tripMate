@@ -4,6 +4,7 @@ import { Telegraf } from 'telegraf';
 import { registerGroupHandlers } from './handlers/group.js';
 import { registerDmHandlers } from './handlers/dm.js';
 import { registerCommandHandlers } from './handlers/commands.js';
+import { registerJokeHandlers } from './handlers/joke.js';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -15,6 +16,7 @@ const bot = new Telegraf(token);
 // Order matters: command handlers must register before the text catchall in dm.js
 registerGroupHandlers(bot);
 registerCommandHandlers(bot);
+registerJokeHandlers(bot);
 registerDmHandlers(bot);
 
 bot.catch((err, ctx) => {
@@ -28,6 +30,7 @@ try {
     { command: 'myroute', description: 'Поделиться своим маршрутом' },
     { command: 'map', description: 'Посмотреть маршруты всего крю' },
     { command: 'crewlist', description: 'Список крю (для организатора)' },
+    { command: 'joke', description: 'Получить шутку (sales/coding)' },
     { command: 'help', description: 'Помощь' },
   ]);
 } catch (err) {
